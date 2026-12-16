@@ -26,47 +26,107 @@ async function api(path,method='GET',body,headers){
   if(!response.ok)throw Object.assign(new Error(data.message),{status:response.status,data});
   return data;
 }
-function intro(){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  try{if(sessionStorage.getItem('diary-intro'))return;sessionStorage.setItem('diary-intro','1');}catch{}
-  const scene=$('#intro'), canvas=$('#embers'), ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  scene.hidden=false;
-  canvas.width=Math.min(innerWidth,1500);canvas.height=Math.min(innerHeight,1000);
-  const mask=document.createElement('canvas');
-  mask.width=canvas.width;mask.height=canvas.height;
-  const stamp=mask.getContext('2d');
-  stamp.font='900 '+Math.min(innerWidth*.12,160)*(canvas.width/innerWidth)+'px Georgia';
-  stamp.textAlign='center';stamp.textBaseline='middle';stamp.fillText('THE FALL-OFF',canvas.width/2,canvas.height/2);
-  const pixels=stamp.getImageData(0,0,canvas.width,canvas.height).data, edges=[], sparks=[];
-  for(let y=2;y<canvas.height-2;y+=2)for(let x=2;x<canvas.width-2;x+=3){
-    const i=(y*canvas.width+x)*4+3;
-    if(pixels[i]>100&&(pixels[i-4]<80||pixels[i-canvas.width*4]<80))edges.push([x,y]);
+function liquidIntroPalette(){
+  const stops=[[0,6,5,6],[.22,26,14,17],[.45,79,24,26],[.65,143,43,29],[.82,211,102,54],[1,244,194,128]];
+  const colors=new Uint8Array(256*3);
+  let segment=0;
+  for(let i=0;i<256;i++){
+    const value=i/255;
+    if(value>stops[segment+1][0])segment++;
+    const [from,r,g,b]=stops[segment], [to,endR,endG,endB]=stops[segment+1];
+    const mix=(value-from)/(to-from);
+    colors.set([r+(endR-r)*mix,g+(endG-g)*mix,b+(endB-b)*mix],i*3);
   }
-  let frame;const start=performance.now();
-  function end(){cancelAnimationFrame(frame);scene.hidden=true;}
-  function draw(time){
-    const elapsed=time-start;
-    if(elapsed>4500){end();return;}
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    const heat=Math.max(0,Math.min(1,(elapsed-650)/1100,(3850-elapsed)/950));
-    for(let i=0;edges.length&&i<21*heat;i++){
-      const [x,y]=edges[Math.floor(Math.random()*edges.length)];
-      sparks.push({x,y,dx:(Math.random()-.5)*1.4,dy:1+Math.random()*2,life:8+Math.random()*39});
+  return colors;
+}
+function intro(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  if(reduced.matches)return;
+  const key='diary-liquid-intro';
+  try{if(sessionStorage.getItem(key))return;}catch{}
+  const scene=$('#intro'), canvas=$('#intro-liquid'), skip=$('#skip');
+  const context=canvas.getContext('2d',{alpha:false});
+  if(!context)return;
+  try{sessionStorage.setItem(key,'1');}catch{}
+  const colors=liquidIntroPalette();
+  const start=performance.now();
+  const pointer={x:.24,y:.48};
+  let target, frame, lastPaint=-Infinity, pixels, closing=false;
+  scene.hidden=false;
+  login.inert=true;
+  function resize(){
+    const scale=160/Math.max(scene.clientWidth,scene.clientHeight,1);
+    canvas.width=Math.max(1,Math.round(scene.clientWidth*scale));
+    canvas.height=Math.max(1,Math.round(scene.clientHeight*scale));
+    pixels=context.createImageData(canvas.width,canvas.height);
+  }
+  function point(event){
+    target={x:event.clientX/Math.max(scene.clientWidth,1),y:event.clientY/Math.max(scene.clientHeight,1)};
+  }
+  function finish(){
+    if(closing)return;
+    closing=true;
+    cancelAnimationFrame(frame);
+    scene.removeEventListener('pointermove',point);
+    scene.removeEventListener('pointerdown',point);
+    window.removeEventListener('resize',resize);
+    document.removeEventListener('keydown',keyDown);
+    reduced.removeEventListener('change',reduceMotion);
+    scene.classList.add('intro-leaving');
+    window.setTimeout(()=>{
+      scene.hidden=true;
+      login.inert=false;
+      if(document.activeElement===skip)$('#password').focus();
+    },reduced.matches?0:420);
+  }
+  function keyDown(event){if(event.key==='Escape')finish();}
+  function reduceMotion(){if(reduced.matches)finish();}
+  function paint(time){
+    const {width,height,data}=pixels;
+    const aspect=width/height;
+    for(let y=0;y<height;y++){
+      const v=y/height, dy=(v-pointer.y)/Math.max(1,aspect);
+      const drift=2.2*Math.sin(v*5.5+time*.51);
+      for(let x=0;x<width;x++){
+        const u=x/width, dx=(u-pointer.x)*Math.min(aspect,1);
+        const distance=dx*dx+dy*dy;
+        const light=1/(1+distance*12);
+        const flow=Math.sin(u*12+v*5+drift+time*.47+light*2.2);
+        const cross=Math.sin(u*5.5-v*10+flow*2.5-time*.6);
+        const fold=1-Math.abs(flow);
+        const tone=Math.min(1,Math.max(0,.1+light*.32+(fold*fold*.5+cross*.17)*(.32+light*.75)));
+        const color=Math.round(tone*255)*3, index=(y*width+x)*4;
+        data[index]=colors[color];
+        data[index+1]=colors[color+1];
+        data[index+2]=colors[color+2];
+        data[index+3]=255;
+      }
     }
-    ctx.globalCompositeOperation='lighter';
-    for(let i=sparks.length-1;i>=0;i--){
-      const s=sparks[i];if(--s.life<0){sparks.splice(i,1);continue;}
-      s.x+=s.dx+Math.sin(i+elapsed*.006)*.6;s.y-=s.dy;
-      const radius=1+Math.min(12,s.life*.37);
-      const glow=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,radius);
-      glow.addColorStop(0,'rgba(255,207,121,'+Math.min(.79,s.life/36)+')');
-      glow.addColorStop(.37,'rgba(224,61,12,.32)');glow.addColorStop(1,'rgba(155,24,3,0)');
-      ctx.fillStyle=glow;ctx.fillRect(s.x-radius,s.y-radius,radius*2,radius*2);
-    }
+    context.putImageData(pixels,0,0);
+  }
+  function draw(now){
+    const elapsed=now-start;
+    const duration=target?8200:6200;
+    if(elapsed>=duration){finish();return;}
+    const time=elapsed/1000;
+    const goal=target||{x:.49-.27*Math.cos(time*.82),y:.49+.15*Math.sin(time*1.26)};
+    pointer.x+=(goal.x-pointer.x)*.13;
+    pointer.y+=(goal.y-pointer.y)*.13;
+    const reach=Math.max(0,(elapsed-(target?3850:2450))/duration);
+    scene.style.setProperty('--reveal-x',pointer.x*100+'%');
+    scene.style.setProperty('--reveal-y',pointer.y*100+'%');
+    scene.style.setProperty('--reveal-radius',Math.min(170,10+reach*320)+'vmax');
+    if(now-lastPaint>=30){paint(time);lastPaint=now;}
     frame=requestAnimationFrame(draw);
   }
-  $('#skip').onclick=end;frame=requestAnimationFrame(draw);
+  scene.addEventListener('pointermove',point);
+  scene.addEventListener('pointerdown',point);
+  window.addEventListener('resize',resize);
+  document.addEventListener('keydown',keyDown);
+  reduced.addEventListener('change',reduceMotion);
+  skip.onclick=finish;
+  resize();
+  frame=requestAnimationFrame(draw);
 }
 function locked(message=''){
   state.editor=null;view.hidden=true;view.replaceChildren();$('#header').hidden=true;$('#loading').hidden=true;
@@ -135,7 +195,7 @@ document.addEventListener('click',event=>{
 });
 function home(){
   const entries=active(),time=new Date(),hour=time.getHours(),greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
-  view.innerHTML='<section class="home-frame"><div class="record-art" aria-hidden="true"><div></div></div><p class="eyebrow">'+
+  view.innerHTML='<section class="home-frame"><div class="record-art" aria-hidden="true"><div class="record-disc"><div class="record-glint"></div></div></div><p class="eyebrow">'+
     esc(label(today()))+' / '+esc(clock(time))+'</p><h1>'+greeting+', Ira.</h1><p class="quiet">Some things are meant to be written, not spoken.</p>'+
     '<button class="primary" data-view="editor" data-day="'+today()+'">'+(entries.some(e=>e.day===today())?'Open Today’s Chapter':'Write Today’s Chapter')+
     '</button></section>'+metrics([['Entries',entries.length],['Current streak',streaks(entries).current+' days']]);

@@ -44,17 +44,31 @@ h3{font-size:1.5rem}
 .form-status{min-height:1.55rem;color:var(--accent);margin:.55rem 0}
 .sleeve-note{font:italic 1.07rem var(--display);color:var(--quiet);border-top:1px solid var(--line);padding-top:1rem;max-width:26rem;margin-bottom:0}
 .sleeve-spine{position:absolute;right:1.35rem;bottom:2rem;writing-mode:vertical-rl;color:var(--quiet)}
-.record-art{position:absolute;right:-5vw;top:50%;width:min(62vw,850px);aspect-ratio:1;transform:translateY(-50%) rotate(-16deg);border-radius:50%;background:radial-gradient(circle at 48% 51%, #0a0807 0 1.4%,#a04624 1.5% 4%,#64301f 4.2% 28%,transparent 28.5%),conic-gradient(from 20deg,#070605,#322821,#0b0908 27%,#21201d 38%,#090807 48%,#2b221c 72%,#070605 86%),#130f0d;border:1px solid #72513b;box-shadow:0 0 80px #9c401a37,0 0 1px 9px #0d0b0a,inset 0 0 40px #000;opacity:.85}
-.record-art::before,.record-art::after{content:"";position:absolute;inset:3%;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,#b2a08124 3.5px,#0009 4px,transparent 5px 7px);mask:radial-gradient(transparent 30%,black 30.5%)}
-.record-art::after{inset:22%;background:radial-gradient(ellipse at 46% 38%,#efae6938,transparent 59%);mask:none}
-.record-art div{position:absolute;inset:0;border-radius:50%;background:linear-gradient(126deg,transparent 10%,#f8bd8620 32%,#0000 50%);animation:glint 12s ease-in-out infinite alternate}
-@keyframes glint{to{transform:rotate(45deg);opacity:.4}}
-#intro{position:fixed;inset:0;z-index:12;background:black;display:grid;place-items:center;animation:intro-out 4.5s both}
-#embers{position:absolute;inset:0;width:100%;height:100%}
-.intro-title{position:relative;font:900 clamp(2.6rem,12vw,10rem)/.85 var(--display);letter-spacing:-.075em;color:#f3c499;text-shadow:0 0 18px #ef420c,0 0 40px #b6300b;animation:ignite 4.5s both;text-align:center}
-#skip{position:absolute;right:1.5rem;bottom:1.5rem}
-@keyframes intro-out{0%,85%{opacity:1}100%{opacity:0}}
-@keyframes ignite{0%,10%{opacity:0;filter:blur(6px)}28%,60%{opacity:1;filter:contrast(1.2)}74%{opacity:.8;filter:blur(1px) brightness(1.4)}92%,100%{opacity:0;filter:blur(9px) brightness(.4);transform:translateY(-10px)}}
+.record-art{position:absolute;right:-5vw;top:50%;width:min(62vw,850px);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;opacity:var(--record-opacity,.85);transition:transform .5s ease,opacity .5s ease}
+.record-disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 48% 51%,#0a0807 0 1.4%,#a04624 1.5% 4%,#64301f 4.2% 28%,transparent 28.5%),conic-gradient(from 20deg,#070605,#322821,#0b0908 27%,#21201d 38%,#090807 48%,#2b221c 72%,#070605 86%),#130f0d;border:1px solid #72513b;box-shadow:0 0 80px #9c401a37,0 0 1px 9px #0d0b0a,inset 0 0 40px #000;transform:rotate(-16deg);animation:record-turn 8s linear infinite paused}
+.record-disc::before,.record-disc::after{content:"";position:absolute;inset:3%;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 3px,#b2a08124 3.5px,#0009 4px,transparent 5px 7px);mask:radial-gradient(transparent 30%,black 30.5%)}
+.record-disc::after{inset:22%;background:radial-gradient(ellipse at 46% 38%,#efae6938,transparent 59%);mask:none}
+.record-glint{position:absolute;inset:0;border-radius:50%;background:linear-gradient(126deg,transparent 10%,#f8bd8640 32%,#0000 50%);opacity:.5;transition:opacity .5s ease}
+@keyframes record-turn{from{transform:rotate(-16deg)}to{transform:rotate(344deg)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .record-art:hover{transform:translate(-1.5%,-51%) scale(1.03);opacity:1}
+  .record-art:hover .record-disc{animation-play-state:running}
+  .record-art:hover .record-glint{opacity:1}
+}
+#intro{--reveal-x:24%;--reveal-y:48%;--reveal-radius:10vmax;position:fixed;inset:0;z-index:12;isolation:isolate;overflow:hidden;background:#10090a;opacity:1;transition:opacity .4s ease}
+#intro.intro-leaving{opacity:0;pointer-events:none}
+#intro-liquid{position:absolute;inset:0;width:100%;height:100%}
+#intro::before,#intro::after{content:"";position:absolute;inset:0;pointer-events:none}
+#intro::before{background:radial-gradient(ellipse at center,transparent 20%,#090507a6 105%);z-index:1}
+#intro::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");mix-blend-mode:soft-light;opacity:.65;z-index:3}
+.intro-type{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;z-index:2;pointer-events:none}
+.intro-title{margin:0;text-align:center;font:700 clamp(3.3rem,14vw,11rem)/.79 var(--display);letter-spacing:-.075em}
+.intro-title span,.intro-title em{display:block}
+.intro-title em{font-weight:400}
+.intro-outline{color:transparent;-webkit-text-stroke:1px #f0bf9b38}
+.intro-reveal{color:#f9e1c6;mask-image:radial-gradient(circle at var(--reveal-x) var(--reveal-y),#000 var(--reveal-radius),transparent calc(var(--reveal-radius) + 17vmax))}
+.intro-reveal .intro-title{text-shadow:0 2px 34px #13040560}
+#skip{position:absolute;z-index:4;right:clamp(1rem,4vw,2.5rem);bottom:clamp(1rem,4vw,2.5rem);background:#170d0e;color:#f9e1c6;border-color:#d39d7b82}
 .loading{text-align:center;margin:20vh auto;color:var(--quiet)}
 header{max-width:82rem;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.1rem clamp(1rem,5vw,4rem);border-bottom:1px solid var(--line)}
 header button{border-color:transparent;padding:.45rem .55rem}
@@ -66,7 +80,8 @@ nav button[aria-current=page]{color:var(--accent);border-bottom-color:var(--acce
 @keyframes page-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
 .home-frame{min-height:55vh;padding:clamp(1.2rem,5vw,4rem);border:1px solid var(--line);position:relative;overflow:hidden;isolation:isolate}
 .home-frame h1{max-width:9ch}
-.home-frame .record-art{width:min(47vw,650px);right:-7vw;z-index:-1;opacity:.57}
+.home-frame .record-art{--record-opacity:.66;width:min(47vw,650px);right:-7vw}
+.home-frame>:not(.record-art){position:relative}
 .home-frame .quiet{max-width:26rem}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));border-block:1px solid var(--line);margin:2rem 0}
 .metrics div{padding:1rem;border-right:1px solid var(--line)}

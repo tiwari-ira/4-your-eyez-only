@@ -1,0 +1,10 @@
+{
+  "name": "4-your-eyez-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
+    "preview": "node scripts/build.mjs && node scripts/preview.mjs"
+  }
+}

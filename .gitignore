@@ -1,0 +1,7 @@
+dist/
+.env*
+!.env.example
+.openai/local*
+node_modules/
+.wrangler/
+.diary-local/

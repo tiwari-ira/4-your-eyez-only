@@ -74,6 +74,10 @@ header{max-width:82rem;margin:auto;display:flex;justify-content:space-between;al
 header button{border-color:transparent;padding:.45rem .55rem}
 nav{display:flex;gap:.2rem;flex-wrap:wrap}
 nav button[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
+#header-logout{border-color:var(--line);margin-inline-start:.3rem}
+#header-logout:hover{border-color:var(--accent)}
+#header-logout-status{flex-basis:100%;margin:.3rem 0 0;color:var(--accent);font-size:.875rem}
+#header-logout-status:empty{display:none}
 .wordmark{display:flex;align-items:center;gap:.7rem;font:1.35rem var(--display);white-space:nowrap}
 .mini-record{display:inline-block;width:1.4rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#21100b 6%,var(--accent) 9% 27%,#191919 30% 42%,#746758 45%,#191919 50% 66%,#746758 69%,#191919 71%);vertical-align:middle}
 #view{max-width:80rem;margin:auto;padding:clamp(1.2rem,5vw,4rem);animation:page-in .27s ease-out}

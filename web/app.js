@@ -39,11 +39,11 @@ function liquidIntroPalette(){
   }
   return colors;
 }
-function intro(){
+function intro(replay=false){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   if(reduced.matches)return;
   const key='diary-liquid-intro';
-  try{if(sessionStorage.getItem(key))return;}catch{}
+  try{if(!replay&&sessionStorage.getItem(key))return;}catch{}
   const scene=$('#intro'), canvas=$('#intro-liquid'), skip=$('#skip');
   const context=canvas.getContext('2d',{alpha:false});
   if(!context)return;
@@ -52,8 +52,11 @@ function intro(){
   const start=performance.now();
   const pointer={x:.24,y:.48};
   let target, frame, lastPaint=-Infinity, pixels, closing=false;
+  scene.classList.remove('intro-leaving');
+  for(const property of ['--reveal-x','--reveal-y','--reveal-radius'])scene.style.removeProperty(property);
   scene.hidden=false;
   login.inert=true;
+  if(replay)skip.focus({preventScroll:true});
   function resize(){
     const scale=160/Math.max(scene.clientWidth,scene.clientHeight,1);
     canvas.width=Math.max(1,Math.round(scene.clientWidth*scale));
@@ -127,6 +130,7 @@ function intro(){
   skip.onclick=finish;
   resize();
   frame=requestAnimationFrame(draw);
+  return true;
 }
 function locked(message=''){
   state.editor=null;view.hidden=true;view.replaceChildren();$('#header').hidden=true;$('#loading').hidden=true;
@@ -155,6 +159,31 @@ $('#login-form').onsubmit=async event=>{
   catch(error){loginStatus.textContent=error.message;}
   finally{submit.disabled=false;}
 };
+async function signOut(button,status){
+  if(state.signingOut)return;
+  state.signingOut=true;
+  button.disabled=true;
+  view.inert=true;
+  status.textContent='';
+  try{
+    if(state.editor&&!await flush(state.editor)){
+      status.textContent='Resolve the save issue before logging out.';
+      return;
+    }
+    try{await api('logout','POST',{});}
+    catch(error){if(error.status!==401)throw error;}
+    state.navigation++;
+    state.entries=[];
+    locked('Logged out.');
+    if(!intro(true))$('#password').focus();
+  }catch(error){status.textContent=error.message;}
+  finally{
+    view.inert=false;
+    button.disabled=false;
+    state.signingOut=false;
+  }
+}
+$('#header-logout').onclick=event=>void signOut(event.currentTarget,$('#header-logout-status'));
 const active=()=>state.entries.filter(entry=>!entry.deleted);
 function streaks(entries){
   const dates=new Set(entries.map(e=>e.day));
@@ -168,6 +197,7 @@ function metrics(values){
   return '<div class="metrics">'+values.map(([name,value])=>'<div><strong>'+esc(value)+'</strong><span class="quiet">'+esc(name)+'</span></div>').join('')+'</div>';
 }
 async function go(screen,day){
+  if(state.signingOut)return;
   const request=++state.navigation;
   if(state.editor&&!await flush(state.editor))return;
   if(request!==state.navigation)return;
@@ -565,10 +595,7 @@ function settings(){
     catch(error){feedback.textContent=error.message;}
     finally{button.disabled=false;}
   };
-  $('#logout').onclick=async()=>{
-    try{await api('logout','POST',{});state.entries=[];locked('The archive is locked.');}
-    catch(error){$('#logout-status').textContent=error.message;}
-  };
+  $('#logout').onclick=event=>void signOut(event.currentTarget,$('#logout-status'));
   const feedback=$('#backup-status'),restoreInput=$('#restore-backup'),exporters=[...view.querySelectorAll('[data-export]')];
   const status=message=>{feedback.textContent=message;};
   async function transfer(task){

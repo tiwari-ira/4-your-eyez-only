@@ -475,8 +475,8 @@ function settings(){
     '<p class="quiet" id="usage">Checking photo storage…</p><div class="page-actions"><button data-export="json">Download JSON backup</button>'+
     '<button data-export="md">Export Markdown</button><button data-export="txt">Export plain text</button>'+
     '<label class="file-label">Restore JSON backup<input type="file" id="restore-backup" accept=".json,application/json"></label></div><p class="status" id="backup-status" role="status"></p></section>'+
-    '<section class="setting"><h2>Archive password</h2><p class="quiet">Your phone number can be guessed. Set a unique password to protect your entries before you share the link.</p>'+
-    '<label class="check"><input type="checkbox" id="hint-toggle"> Show the phone-number hint on the login page</label><p id="hint-status" class="status" role="status"></p>'+
+    '<section class="setting"><h2>Archive password</h2><p class="quiet">Use a unique password before you share the link.</p>'+
+    '<label class="check"><input type="checkbox" id="hint-toggle"> Show the password hint on the login page</label><p id="hint-status" class="status" role="status"></p>'+
     '<form id="change-password"><label>Current password<input type="password" name="current" autocomplete="current-password" required></label>'+
     '<label>New password<input type="password" name="next" autocomplete="new-password" required minlength="12" maxlength="256"></label>'+
     '<button class="primary" type="submit">Change password</button><p id="password-status" class="status" role="status"></p></form></section>'+
